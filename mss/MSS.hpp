@@ -26,13 +26,26 @@ namespace olympia_mss
         //! Parameters for MSS model
         class MSSParameterSet : public sparta::ParameterSet
         {
+            // Create 1G of dram as a default
+            const std::vector<MappedDevice> default_device{{0x0, 0x40000000, "dram"}};
+
         public:
             // Constructor for MSSParameterSet
             MSSParameterSet(sparta::TreeNode* n):
                 sparta::ParameterSet(n)
             { }
 
-            PARAMETER(uint32_t, mss_latency, 5, "MSS access latency")
+            PARAMETER(std::vector<MappedDevice>, mapped_devices, default_device,
+                      R"(JSON-like list of Mapped Devices in simulation.
+Example:
+    -p top.*.mss.mapped_devices "[[0x40000000, 0x1000, 96, 0, \"i2c\"]]"
+
+           // Start address 0x40000000
+           // Size is 0x1000 bytes
+           // Respond latency is 96 cycles (based on associated clock)
+           // Maximum number of outstanding transactions, 0 is infinite
+           // The name of the component, i2c
+)")
         };
 
         // Constructor for MSS
@@ -42,11 +55,12 @@ namespace olympia_mss
         // name of this resource.
         static const char name[];
 
-
         ////////////////////////////////////////////////////////////////////////////////
         // Type Name/Alias Declaration
         ////////////////////////////////////////////////////////////////////////////////
 
+        //! Bind the given SoC Device to the internal ports of the MSS
+        void bindSoCDevice(GenericSoCDevice * dev);
 
     private:
         ////////////////////////////////////////////////////////////////////////////////
@@ -56,21 +70,10 @@ namespace olympia_mss
         sparta::SyncInPort<olympia::MemoryAccessInfoPtr> in_mss_req_sync_
             {&unit_port_set_, "in_mss_req_sync", getClock()};
 
-
-        ////////////////////////////////////////////////////////////////////////////////
-        // Output Ports
-        ////////////////////////////////////////////////////////////////////////////////
-
-        sparta::SyncOutPort<bool> out_mss_ack_sync_
-            {&unit_port_set_, "out_mss_ack_sync", getClock()};
-
-
         ////////////////////////////////////////////////////////////////////////////////
         // Internal States
         ////////////////////////////////////////////////////////////////////////////////
-        const uint32_t mss_latency_;
         bool mss_busy_ = false;
-
 
         ////////////////////////////////////////////////////////////////////////////////
         // Event Handlers
@@ -78,8 +81,7 @@ namespace olympia_mss
 
         // Event to handle MSS request from BIU
         sparta::UniqueEvent<> ev_handle_mss_req_
-            {&unit_event_set_, "handle_mss_req", CREATE_SPARTA_HANDLER(MSS, handle_MSS_req_)};
-
+            {&unit_event_set_, "handle_mss_req", CREATE_SPARTA_HANDLER(MSS, handleMSSreq_)};
 
         ////////////////////////////////////////////////////////////////////////////////
         // Callbacks
@@ -89,13 +91,47 @@ namespace olympia_mss
         void getReqFromBIU_(const olympia::MemoryAccessInfoPtr &);
 
         // Handle MSS request
-        void handle_MSS_req_();
-
+        void handleMSSReq_();
 
         ////////////////////////////////////////////////////////////////////////////////
-        // Regular Function/Subroutine Call
+        // Mapped Devices
         ////////////////////////////////////////////////////////////////////////////////
 
+        struct GenericDeviceHandler
+        {
+        public:
+            template<typename... PortArgs>
+            GenericDeviceHandler(uint64_t start_addr, uint32_t size,
+                                 const std::string & name, PortArgs...pargs) :
+                start_addr_(start_addr),
+                size_(size),
+                name_(name),
+                out_request_(pargs...)
+            {
+            }
 
+            constexpr bool contains(uint64_t address) const {
+                return (address > start_addr_) and (address < (start_addr_ + size));
+            }
+
+            void sendRequest(const olympia::MemoryAccessInfoPtr & req) {
+                out_request_->send(req);
+            }
+
+            void getName() const { return name_; }
+
+            sparta::Port * getOutPort() { return &out_request_; }
+
+        private:
+            const uint64_t start_addr_;
+            const uint32_t size_;
+            const std::string name_;
+
+            sparta::SyncOutPort<olympia::MemoryAccessInfoPtr> out_request_;
+            sparta::SyncInPort<olympia::MemoryAccessInfoPtr> in_dev_request_;
+        };
+
+        std::vector<std::unique_ptr<GenericDeviceHandler>> mapped_devices_;
     };
+
 }

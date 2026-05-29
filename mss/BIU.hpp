@@ -24,11 +24,11 @@
 #include "FlushManager.hpp"
 #include "MappedDevice.hpp"
 
-// UPDATE
 #include "sparta/ports/SyncPort.hpp"
 #include "sparta/resources/Pipe.hpp"
 
-namespace olympia {
+namespace olympia
+{
     struct CPUFactories;
 }
 
@@ -36,53 +36,38 @@ namespace olympia_mss
 {
     class BIU : public sparta::Unit
     {
-    public:
+      public:
         //! Parameters for BIU model
         class BIUParameterSet : public sparta::ParameterSet
         {
         public:
             // Constructor for BIUParameterSet
-            BIUParameterSet(sparta::TreeNode* n):
-                sparta::ParameterSet(n)
-            { }
+            BIUParameterSet(sparta::TreeNode* n) : sparta::ParameterSet(n) {}
 
             PARAMETER(uint32_t, biu_req_queue_size, 4, "BIU request queue size")
             PARAMETER(uint32_t, biu_latency, 1, "Send bus request latency")
-            PARAMETER(std::string, mapped_devices, "", R"(JSON-like list of Mapped Devices in simulation.
-
-Example:
-    top.*.biu.mapped_devices "[[0x40000000, 0x1000, \"i2c\"]]"
-
-)")
         };
 
         // Constructor for BIU
         // node parameter is the node that represent the BIU and p is the BIU parameter set
         BIU(sparta::TreeNode* node, const BIUParameterSet* p);
 
-        void setFactories(olympia::CPUFactories * factories) {
-            factories_ = factories;
-        }
-
         // name of this resource.
         static const char name[];
-
 
         ////////////////////////////////////////////////////////////////////////////////
         // Type Name/Alias Declaration
         ////////////////////////////////////////////////////////////////////////////////
 
-
-    private:
+      private:
         ////////////////////////////////////////////////////////////////////////////////
         // Input Ports
         ////////////////////////////////////////////////////////////////////////////////
 
-        sparta::DataInPort<olympia::MemoryAccessInfoPtr> in_biu_req_
-            {&unit_port_set_, "in_biu_req", 1};
+        sparta::DataInPort<olympia::MemoryAccessInfoPtr> in_biu_req_{&unit_port_set_, "in_biu_req",
+                                                                     1};
 
-        sparta::SyncInPort<bool> in_mss_ack_sync_
-            {&unit_port_set_, "in_mss_ack_sync", getClock()};
+        sparta::SyncInPort<bool> in_mss_ack_sync_{&unit_port_set_, "in_mss_ack_sync", getClock()};
 
         std::vector<std::unique_ptr<sparta::SyncInPort<bool>>> in_device_ack_sync_;
 
@@ -90,17 +75,13 @@ Example:
         // Output Ports
         ////////////////////////////////////////////////////////////////////////////////
 
-        sparta::DataOutPort<uint32_t> out_biu_credits_
-            {&unit_port_set_, "out_biu_credits"};
+        sparta::DataOutPort<uint32_t> out_biu_credits_{&unit_port_set_, "out_biu_credits"};
 
-        sparta::DataOutPort<olympia::MemoryAccessInfoPtr> out_biu_resp_
-            {&unit_port_set_, "out_biu_resp"};
+        sparta::DataOutPort<olympia::MemoryAccessInfoPtr> out_biu_resp_{&unit_port_set_,
+                                                                        "out_biu_resp"};
 
-        sparta::SyncOutPort<olympia::MemoryAccessInfoPtr> out_mss_req_sync_
-            {&unit_port_set_, "out_mss_req_sync", getClock()};
-
-        std::vector<std::unique_ptr<sparta::SyncOutPort<olympia::MemoryAccessInfoPtr>>> out_device_req_sync_;
-
+        sparta::SyncOutPort<olympia::MemoryAccessInfoPtr> out_mss_req_sync_{
+            &unit_port_set_, "out_mss_req_sync", getClock()};
 
         ////////////////////////////////////////////////////////////////////////////////
         // Internal States
@@ -111,27 +92,20 @@ Example:
 
         const uint32_t biu_req_queue_size_;
         const uint32_t biu_latency_;
-        std::vector<MappedDevice> mapped_devices_;
-        olympia::CPUFactories * factories_ = nullptr;
 
         bool biu_busy_ = false;
-
 
         ////////////////////////////////////////////////////////////////////////////////
         // Event Handlers
         ////////////////////////////////////////////////////////////////////////////////
 
         // Event to handle BIU request from L2Cache
-        sparta::UniqueEvent<> ev_handle_biu_req_
-            {&unit_event_set_, "handle_biu_req", CREATE_SPARTA_HANDLER(BIU, handleBIUReq_)};
+        sparta::UniqueEvent<> ev_handle_biu_req_{&unit_event_set_, "handle_biu_req",
+                                                 CREATE_SPARTA_HANDLER(BIU, handleBIUReq_)};
 
         // Event to handle MSS Ack
-        sparta::UniqueEvent<> ev_handle_mss_ack_
-            {&unit_event_set_, "handle_mss_ack", CREATE_SPARTA_HANDLER(BIU, handleMSSAck_)};
-
-        // Generic event to handle Device Ack
-        sparta::UniqueEvent<> ev_handle_device_ack_
-            {&unit_event_set_, "handle_device_ack", CREATE_SPARTA_HANDLER(BIU, handleDeviceAck_)};
+        sparta::UniqueEvent<> ev_handle_mss_ack_{&unit_event_set_, "handle_mss_ack",
+                                                 CREATE_SPARTA_HANDLER(BIU, handleMSSAck_)};
 
         ////////////////////////////////////////////////////////////////////////////////
         // Callbacks
@@ -146,15 +120,9 @@ Example:
         // Handle MSS Ack
         void handleMSSAck_();
 
-        // Handle Device Ack
-        void handleDeviceAck_();
-
         // Receive MSS access acknowledge
         // Q: Does the argument list has to be "const DataType &" ?
         void getAckFromMSS_(const bool &);
-
-        // Receive generic device access acknowledge
-        void getAckFromDevice_(const bool &);
 
         // Sending initial credits to L2Cache
         void sendInitialCredits_();
@@ -166,4 +134,4 @@ Example:
         // Append BIU request queue
         void appendReqQueue_(const olympia::MemoryAccessInfoPtr &);
     };
-}
+} // namespace olympia_mss

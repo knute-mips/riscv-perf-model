@@ -18,7 +18,6 @@
 #include "BIU.hpp"
 #include "L2Cache.hpp"
 #include "MSS.hpp"
-#include "DummyDevice.hpp"
 #include "ROB.hpp"
 #include "FlushManager.hpp"
 #include "Preloader.hpp"
@@ -44,7 +43,7 @@ namespace olympia{
 
         //! \brief Resource Factory to build an Instruction Cache Unit
         sparta::ResourceFactory<olympia::ICache,
-                olympia::ICache::ICacheParameterSet> icache_rf;
+                                olympia::ICache::ICacheParameterSet> icache_rf;
 
         //! \brief Resource Factory to build a Fetch Unit
         sparta::ResourceFactory<olympia::Fetch,
@@ -69,11 +68,11 @@ namespace olympia{
 
         //! \brief Resource Factory to build a Data Cache Unit
         sparta::ResourceFactory<olympia::DCache,
-                olympia::DCache::CacheParameterSet> dcache_rf;
+                                olympia::DCache::CacheParameterSet> dcache_rf;
 
         //! \brief Resource Factory to build a TLB Unit
         sparta::ResourceFactory<olympia::SimpleTLB,
-                olympia::SimpleTLB::TLBParameterSet> tlb_rf;
+                                olympia::SimpleTLB::TLBParameterSet> tlb_rf;
 
         //! \brief Resource Factory to build a MMU Unit
         sparta::ResourceFactory<olympia::MMU,
@@ -94,10 +93,6 @@ namespace olympia{
         //! \brief Resource Factory to build a MSS Unit
         sparta::ResourceFactory<olympia_mss::MSS,
                                 olympia_mss::MSS::MSSParameterSet> mss_rf;
-
-        //! \brief Resource Factory to build a Dummy Device Unit
-        sparta::ResourceFactory<olympia_mss::DummyDevice,
-                                olympia_mss::DummyDevice::DummyDeviceParameterSet> dummy_device_rf;
 
         //! \brief Resource Factory to build a ROB Unit
         sparta::ResourceFactory<olympia::ROB,

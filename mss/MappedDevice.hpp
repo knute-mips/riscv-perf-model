@@ -14,14 +14,14 @@ namespace olympia_mss
 {
     struct MappedDevice
     {
-        uint64_t addr = 0;
+        uint64_t start_addr = 0;
         uint32_t size = 0;
-        std::string device_name;
+        uint32_t latency_cycles = 0;
+        uint32_t max_outstanding_transaction = 0;
+        std::string name;
 
         // to compare two devices
-        bool operator==(const MappedDevice& other) const {
-            return addr == other.addr && size == other.size && device_name == other.device_name;
-        }
+        bool operator<=>(const MappedDevice& other) const = default;
     };
 
     std::istream& operator>>(std::istream& is, MappedDevice& md);
